@@ -13,7 +13,6 @@ const GameController = {
   },
 
   bindControls() {
-    // 4대 통치 버튼
     document.querySelectorAll(".cat-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (!document.getElementById("result-card").classList.contains("hidden")) return;
@@ -25,17 +24,10 @@ const GameController = {
       });
     });
 
-    // 중앙 원소 마법 발동 버튼
-    document.getElementById("btn-magic").addEventListener("click", () => {
-      this.handleChoice("magic");
-    });
-
-    // 결과 확인 후 다음 해로 진행
     document.getElementById("btn-next-turn").addEventListener("click", () => {
       this.proceedNextTurn();
     });
 
-    // 재시작 버튼
     document.getElementById("btn-restart").addEventListener("click", () => {
       this.start();
     });
@@ -56,6 +48,14 @@ const GameController = {
       deltas = { ...card.rightEffect };
       resultText = card.rightResultText;
 
+      if (card.marryOnRight) {
+        GameState.marryCurrentLord();
+        extraNotice = `새로운 안주인 [${GameState.lord.spouse}]이(가) 가문에 합류했습니다.`;
+      }
+      if (card.betrothHeirOnRight) {
+        GameState.betrothFirstHeir();
+        extraNotice = `후계자의 정략 약혼이 성사되었습니다.`;
+      }
       if (card.chainOnRight) {
         CardGenerator.scheduleFollowUp(card);
         extraNotice = "이 선택은 미래의 영지에 새로운 사건을 불러올 것입니다.";
@@ -73,11 +73,18 @@ const GameController = {
       deltas = { gold: 3, people: 4, military: 3, mana: -cost, sanity: 2 };
       resultText = card.magicResultText;
 
+      if (card.marryOnRight) {
+        GameState.marryCurrentLord();
+        extraNotice = `새로운 안주인 [${GameState.lord.spouse}]이(가) 가문에 합류했습니다.`;
+      }
+      if (card.betrothHeirOnRight) {
+        GameState.betrothFirstHeir();
+        extraNotice = `후계자의 정략 약혼이 성사되었습니다.`;
+      }
       if (card.rebellionAdvance) {
         GameState.flags.rebellionStep = card.rebellionAdvance;
       }
 
-      // 마법 해결 또는 비전 탐구 시 유물 발굴 확률 (25%)
       if (Math.random() < 0.25) {
         const relic = GameState.grantRandomRelic();
         if (relic) {
@@ -88,25 +95,23 @@ const GameController = {
 
     GameState.applyStatChanges(deltas);
     UI.renderStats();
+    UI.renderLord();
     UI.showResult(resultText, deltas, extraNotice);
   },
 
   proceedNextTurn() {
-    // 1. 엔딩 달성 여부 최우선 판정
     const achievedEnding = this.checkEndings();
     if (achievedEnding) {
       UI.showEnding(achievedEnding.title, achievedEnding.badge, achievedEnding.desc);
       return;
     }
 
-    // 2. 5대 지표 고갈(0%) 또는 폭주(100%) 파멸 판정
     const collapseReason = this.checkStatCollapse();
     if (collapseReason) {
       UI.showEnding("가문의 몰락", "통치 실패", collapseReason);
       return;
     }
 
-    // 3. 연도 경과 및 당주 사망/세대교체 판정
     GameState.advanceYear();
     const deathReason = GameState.checkLordDeath();
 
@@ -129,7 +134,6 @@ const GameController = {
       );
     }
 
-    // 4. 다음 카드 생성 및 화면 갱신
     const nextCard = CardGenerator.generate(this.selectedCategory);
     UI.renderAll();
     UI.renderCard(nextCard);
@@ -138,7 +142,6 @@ const GameController = {
   checkEndings() {
     const s = GameState.stats;
 
-    // 1. 왕좌의 찬탈자
     if (
       GameState.flags.rebellionStep === 2 &&
       GameState.generation >= 3 &&
@@ -149,7 +152,6 @@ const GameController = {
       return GAME_DATA.endings.usurper;
     }
 
-    // 2. 대현자의 승천 (4원소 계승 + 4원소 유물 각 1개 이상 + 마력 100%)
     const hasAllElements = GameState.usedElements.size === 4;
     const hasFireRelic = GameState.ownedRelics.some((id) => id.startsWith("fire_"));
     const hasWaterRelic = GameState.ownedRelics.some((id) => id.startsWith("water_"));
@@ -160,12 +162,10 @@ const GameController = {
       return GAME_DATA.endings.ascension;
     }
 
-    // 3. 백 년의 태평성대
     if (GameState.totalYears >= 100 && !GameState.flags.breached10or90) {
       return GAME_DATA.endings.goldenAge;
     }
 
-    // 4. (히든) 금단의 심연
     if (s.sanity <= 15 && GameState.flags.lowSanityTurns >= 5 && GameState.flags.forbiddenRituals >= 3) {
       return GAME_DATA.endings.abyss;
     }
