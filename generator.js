@@ -2,7 +2,6 @@ const CardGenerator = {
   currentCard: null,
 
   generate(category = "petition") {
-    // 1. 노환 임박 시 가문의 어의(의사) 경고 카드 최우선 발동
     if (GameState.needsDoctorWarning()) {
       GameState.flags.doctorWarned = true;
       this.currentCard = this.hydrateCard({
@@ -21,17 +20,16 @@ const CardGenerator = {
       return this.currentCard;
     }
 
-    // 2. 예약된 연계 이벤트(지연 큐) 확인
     const dueIndex = GameState.delayedQueue.findIndex(
       (item) => item.triggerTurn <= GameState.totalYears
     );
     if (dueIndex !== -1) {
-      const dueEvent = GameState.delayedQueue.splice(dueIndex, 1);
+      const removed = GameState.delayedQueue.splice(dueIndex, 1);
+      const dueEvent = removed.at(0);
       this.currentCard = this.hydrateCard(dueEvent.card);
       return this.currentCard;
     }
 
-    // 3. 왕좌의 찬탈자 엔딩 연계 이벤트 확인
     if (
       category === "defense" &&
       GameState.generation >= 3 &&
@@ -49,14 +47,14 @@ const CardGenerator = {
       }
     }
 
-    // 4. 현재 가문 상태에 맞는 시나리오 패키지 필터링
     const scenarioList = GAME_DATA.scenarios[category] || GAME_DATA.scenarios.petition;
+    const firstChild = GameState.getFirstChild();
+
     const validScenarios = scenarioList.filter((sc) => {
       if (sc.requiresUnmarried && GameState.lord.spouse) return false;
-      if (sc.requiresChild && GameState.lord.children.length === 0) return false;
+      if (sc.requiresChild && !firstChild) return false;
       if (sc.requiresAdultChild) {
-        if (GameState.lord.children.length === 0) return false;
-        if (GameState.lord.children.age < 15 || GameState.lord.children.betrothed) return false;
+        if (!firstChild || firstChild.age < 15 || firstChild.betrothed) return false;
       }
       return true;
     });
@@ -94,7 +92,8 @@ const CardGenerator = {
     const lord = GameState.lord;
     const elemName = GAME_DATA.elements[lord.element].name;
     const spouseName = lord.spouse || "가문의 원로";
-    const heirName = lord.children.length > 0 ? lord.children.name : "어린 친척";
+    const firstChild = GameState.getFirstChild();
+    const heirName = firstChild ? firstChild.name : "어린 친척";
     const nobleHouse = GameState.pickRandom(GAME_DATA.names.nobleHouses);
 
     const replaceTokens = (str) =>
