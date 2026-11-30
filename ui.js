@@ -1,4 +1,6 @@
 const UI = {
+  magicArmed: false,
+
   init(onChoiceCallback) {
     this.onChoice = onChoiceCallback;
     this.cardEl = document.getElementById("event-card");
@@ -46,6 +48,17 @@ const UI = {
       }
     });
   },
+
+  resetMagicButton() {
+    this.magicArmed = false;
+    const cost = GameState.getMagicCost();
+    const magicBtn = document.getElementById("btn-magic");
+    const label = document.getElementById("magic-cost-label");
+    magicBtn.style.borderColor = "";
+    magicBtn.style.background = "";
+    label.textContent = `마력 ${cost}`;
+    magicBtn.disabled = GameState.stats.mana < cost;
+  },
   renderLord() {
     const lord = GameState.lord;
     const elemInfo = GAME_DATA.elements[lord.element];
@@ -65,15 +78,12 @@ const UI = {
 
     document.getElementById("lord-sigil").innerHTML = elemInfo.svg;
     document.getElementById("magic-svg").innerHTML = elemInfo.svg;
-
-    const cost = GameState.getMagicCost();
-    const magicBtn = document.getElementById("btn-magic");
-    document.getElementById("magic-cost-label").textContent = `마력 ${cost}`;
-    magicBtn.disabled = GameState.stats.mana < cost;
+    this.resetMagicButton();
   },
 
   renderCard(card) {
     this.showStatPreview(null);
+    this.resetMagicButton();
     this.resultEl.classList.add("hidden");
     this.cardEl.classList.remove("hidden", "flipped-out", "dragging");
     this.cardEl.style.transform = "";
@@ -85,16 +95,18 @@ const UI = {
     document.getElementById("card-subject").textContent = card.subject;
     document.getElementById("card-text").textContent = card.text;
 
+    // 하단 좌/우 힌트와 실제 스와이프 방향을 100% 일치시킴
     document.getElementById("hint-left").textContent = `← ${card.leftHint}`;
     document.getElementById("hint-right").textContent = `${card.rightHint} →`;
-    this.leftOverlay.textContent = card.leftHint;
-    this.rightOverlay.textContent = card.rightHint;
+    this.leftOverlay.textContent = `← ${card.leftHint}`;
+    this.rightOverlay.textContent = `${card.rightHint} →`;
 
     this.renderLord();
   },
 
   showResult(text, deltas, extraNotice = "") {
     this.showStatPreview(null);
+    this.resetMagicButton();
     this.cardEl.classList.add("flipped-out");
     setTimeout(() => {
       this.cardEl.classList.add("hidden");
@@ -191,6 +203,10 @@ const UI = {
 
     const onStart = (x) => {
       if (!this.resultEl.classList.contains("hidden")) return;
+      if (this.magicArmed) {
+        this.resetMagicButton();
+        this.showStatPreview(null);
+      }
       isDragging = true;
       startX = x;
       this.cardEl.classList.add("dragging");
@@ -202,11 +218,13 @@ const UI = {
       const rotate = currentX * 0.06;
       this.cardEl.style.transform = `translateX(${currentX}px) rotate(${rotate}deg)`;
 
-      const ratio = Math.min(1, Math.abs(currentX) / 90);
+      const ratio = Math.min(1, Math.abs(currentX) / 85);
+      // 왼쪽으로 스와이프(currentX < 0) -> 왼쪽 선택지(leftEffect) 예고
       if (currentX < -15) {
         this.leftOverlay.style.opacity = ratio;
         this.rightOverlay.style.opacity = 0;
         this.showStatPreview(CardGenerator.currentCard?.leftEffect);
+      // 오른쪽으로 스와이프(currentX > 0) -> 오른쪽 선택지(rightEffect) 예고
       } else if (currentX > 15) {
         this.rightOverlay.style.opacity = ratio;
         this.leftOverlay.style.opacity = 0;
@@ -236,8 +254,16 @@ const UI = {
       currentX = 0;
     };
 
-    this.cardEl.addEventListener("touchstart", (e) => onStart(e.touches.clientX), { passive: true });
-    this.cardEl.addEventListener("touchmove", (e) => onMove(e.touches.clientX), { passive: true });
+    this.cardEl.addEventListener("touchstart", (e) => {
+      if (e.target.closest("#btn-magic")) return;
+      onStart(e.touches[0].clientX);
+    }, { passive: true });
+
+    this.cardEl.addEventListener("touchmove", (e) => {
+      if (!isDragging) return;
+      onMove(e.touches[0].clientX);
+    }, { passive: true });
+
     this.cardEl.addEventListener("touchend", onEnd);
 
     this.cardEl.addEventListener("mousedown", (e) => {
@@ -247,14 +273,23 @@ const UI = {
     window.addEventListener("mousemove", (e) => onMove(e.clientX));
     window.addEventListener("mouseup", onEnd);
 
+    // 모바일 전용 2단계 마법 버튼 (1탭: 변동 지표 미리보기 / 2탭: 마법 시전)
     const magicBtn = document.getElementById("btn-magic");
-    const previewMagic = () => {
+    magicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (magicBtn.disabled) return;
       const cost = GameState.getMagicCost();
-      this.showStatPreview({ gold: 3, people: 4, military: 3, mana: -cost, sanity: 2 });
-    };
-    magicBtn.addEventListener("touchstart", previewMagic, { passive: true });
-    magicBtn.addEventListener("mouseenter", previewMagic);
-    magicBtn.addEventListener("mouseleave", () => this.showStatPreview(null));
+
+      if (!this.magicArmed) {
+        this.magicArmed = true;
+        magicBtn.style.borderColor = "#f0cf8e";
+        magicBtn.style.background = "#2b251c";
+        document.getElementById("magic-cost-label").textContent = "시전 확인";
+        this.showStatPreview({ gold: 3, people: 4, military: 3, mana: -cost, sanity: 2 });
+      } else {
+        this.resetMagicButton();
+        this.onChoice("magic");
+      }
+    });
   }
 };
