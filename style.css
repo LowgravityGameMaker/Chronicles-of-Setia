@@ -48,7 +48,7 @@ body {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  padding: 10px 10px 8px;
+  padding: 10px 10px 6px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-gold);
 }
@@ -58,6 +58,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 3px;
+  position: relative;
 }
 
 .stat-icon {
@@ -96,6 +97,30 @@ body {
 .stat-num {
   font-size: 11px;
   font-weight: bold;
+}
+
+/* 지표 변동 예고 도트 */
+.stat-item::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: transparent;
+  margin-top: 1px;
+  transition: all 0.15s ease;
+}
+
+.stat-item.preview-small::after {
+  width: 5px;
+  height: 5px;
+  background: var(--accent-gold);
+}
+
+.stat-item.preview-large::after {
+  width: 9px;
+  height: 9px;
+  background: #f0cf8e;
+  box-shadow: 0 0 6px var(--accent-gold);
 }
 
 /* 4대 통치 버튼 */
@@ -166,7 +191,7 @@ body {
   top: 14px;
   padding: 6px 10px;
   border: 1px solid var(--accent-gold);
-  background: rgba(17, 16, 15, 0.9);
+  background: rgba(17, 16, 15, 0.94);
   color: var(--accent-gold);
   font-size: 13px;
   font-weight: bold;
