@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>세티아 가문의 연대기</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <div id="app">
@@ -67,20 +67,20 @@
         </div>
 
         <div class="card-hints">
-          <span id="hint-left" class="hint-text">거절한다</span>
-          <span id="hint-right" class="hint-text">수락한다</span>
+          <span id="hint-left" class="hint-text">← 거절한다</span>
+          <span id="hint-right" class="hint-text">수락한다 →</span>
         </div>
 
-        <!-- 원소 마법 발동 버튼 -->
+        <!-- 원소 마법 발동 버튼 (1회 탭: 효과 미리보기 / 2회 탭: 발동) -->
         <div class="magic-trigger-wrap">
-          <button id="btn-magic" class="magic-btn" title="원소 마법 행사">
+          <button id="btn-magic" class="magic-btn" type="button">
             <svg id="magic-svg" viewBox="0 0 32 32"></svg>
             <span id="magic-cost-label">마력 20</span>
           </button>
         </div>
       </div>
 
-      <!-- 행동 결과 피드백 카드 (뒤집힘 연출용) -->
+      <!-- 행동 결과 피드백 카드 -->
       <div id="result-card" class="card result-card hidden">
         <div class="card-header">
           <span id="result-badge">결단의 결과</span>
@@ -130,7 +130,7 @@
     <!-- 게임오버 및 4대 엔딩 모달 -->
     <div id="ending-modal" class="modal hidden">
       <div class="modal-box">
-        <span id="ending-type" class="ending-badge">가문의 종말</span>
+        <span id="ending-badge" class="ending-badge">가문의 종말</span>
         <h2 id="ending-title" class="ending-title">몰락한 영주</h2>
         <p id="ending-desc" class="ending-desc"></p>
         <div id="ending-summary" class="ending-summary"></div>
@@ -139,10 +139,10 @@
     </div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="state.js"></script>
-  <script src="generator.js"></script>
-  <script src="ui.js"></script>
-  <script src="main.js"></script>
+  <script src="data.js?v=2"></script>
+  <script src="state.js?v=2"></script>
+  <script src="generator.js?v=2"></script>
+  <script src="ui.js?v=2"></script>
+  <script src="main.js?v=2"></script>
 </body>
 </html>
