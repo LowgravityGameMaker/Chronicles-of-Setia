@@ -43,7 +43,6 @@ body {
   overflow: hidden;
 }
 
-/* 최상단 5대 지표 */
 .stats-bar {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -99,7 +98,6 @@ body {
   font-weight: bold;
 }
 
-/* 지표 변동 예고 도트 */
 .stat-item::after {
   content: "";
   width: 6px;
@@ -123,7 +121,6 @@ body {
   box-shadow: 0 0 6px var(--accent-gold);
 }
 
-/* 4대 통치 버튼 */
 .action-nav {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -150,7 +147,6 @@ body {
   font-weight: bold;
 }
 
-/* 중앙 카드 영역 */
 .card-arena {
   flex: 1;
   display: flex;
@@ -186,30 +182,33 @@ body {
   opacity: 0;
 }
 
+/* 스와이프 시 카드 정중앙 상단에 선명하게 뜨는 선택지 배지 */
 .choice-overlay {
   position: absolute;
-  top: 14px;
-  padding: 6px 10px;
-  border: 1px solid var(--accent-gold);
-  background: rgba(17, 16, 15, 0.94);
-  color: var(--accent-gold);
-  font-size: 13px;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 84%;
+  text-align: center;
+  padding: 8px 12px;
+  border: 1.5px solid var(--accent-gold);
+  background: rgba(15, 14, 13, 0.96);
+  font-size: 14px;
   font-weight: bold;
   opacity: 0;
   pointer-events: none;
-  z-index: 5;
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
 }
 
 .choice-overlay.left {
-  right: 14px;
   border-color: var(--danger);
-  color: #e07a6b;
+  color: #eb897a;
 }
 
 .choice-overlay.right {
-  left: 14px;
   border-color: var(--safe);
-  color: #7cc496;
+  color: #82d19e;
 }
 
 .card-header {
@@ -247,13 +246,23 @@ body {
 .card-hints {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 11.5px;
   color: var(--text-muted);
   border-top: 1px dashed #383129;
   padding-top: 8px;
 }
 
-/* 마법 버튼 */
+#hint-left {
+  text-align: left;
+  color: #c9867b;
+}
+
+#hint-right {
+  text-align: right;
+  color: #7eb893;
+}
+
 .magic-trigger-wrap {
   display: flex;
   justify-content: center;
@@ -310,7 +319,6 @@ body {
   cursor: pointer;
 }
 
-/* 하단 당주 패널 */
 .lord-panel {
   background: var(--bg-panel);
   border-top: 1px solid var(--border-gold);
@@ -369,7 +377,6 @@ body {
   text-overflow: ellipsis;
 }
 
-/* 우측 하단 가계도 버튼 */
 .drawer-fab {
   position: absolute;
   right: 10px;
@@ -386,7 +393,6 @@ body {
   z-index: 10;
 }
 
-/* 우측 슬라이드 드로어 */
 .drawer {
   position: absolute;
   top: 0;
@@ -463,7 +469,6 @@ body {
   opacity: 0.4;
 }
 
-/* 모달 */
 .modal {
   position: absolute;
   inset: 0;
