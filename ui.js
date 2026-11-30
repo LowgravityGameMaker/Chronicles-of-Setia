@@ -32,6 +32,20 @@ const UI = {
     });
   },
 
+  showStatPreview(effectObj) {
+    const keys = ["gold", "people", "military", "mana", "sanity"];
+    keys.forEach((k) => {
+      const itemEl = document.querySelector(`.stat-item[data-stat="${k}"]`);
+      itemEl.classList.remove("preview-small", "preview-large");
+      if (!effectObj) return;
+      const val = Math.abs(effectObj[k] || 0);
+      if (val >= 9) {
+        itemEl.classList.add("preview-large");
+      } else if (val > 0) {
+        itemEl.classList.add("preview-small");
+      }
+    });
+  },
   renderLord() {
     const lord = GameState.lord;
     const elemInfo = GAME_DATA.elements[lord.element];
@@ -39,15 +53,16 @@ const UI = {
     document.getElementById("lord-name").textContent = `제 ${lord.gen}대 당주 ${lord.name}`;
     document.getElementById("lord-element-tag").textContent = elemInfo.tag;
     document.getElementById("lord-age-reign").textContent = `${lord.age}세 / 재위 ${lord.reign}년째 (가문 ${GameState.totalYears}년)`;
-    document.getElementById("lord-spouse").textContent = `배우자: ${lord.spouse || "없음"}`;
+    document.getElementById("lord-spouse").textContent = `배우자: ${lord.spouse || "미혼"}`;
 
     const childText =
       lord.children.length > 0
-        ? lord.children.map((c) => `${c.name}(${c.age}세)`).join(", ")
+        ? lord.children
+            .map((c) => `${c.name}(${c.age}세${c.betrothed ? ", 약혼함" : ""})`)
+            .join(", ")
         : "없음 (단절 위기)";
     document.getElementById("lord-children").textContent = `후계자: ${childText}`;
 
-    // 당주 초상화 및 마법 버튼 원소 SVG 갱신
     document.getElementById("lord-sigil").innerHTML = elemInfo.svg;
     document.getElementById("magic-svg").innerHTML = elemInfo.svg;
 
@@ -58,6 +73,7 @@ const UI = {
   },
 
   renderCard(card) {
+    this.showStatPreview(null);
     this.resultEl.classList.add("hidden");
     this.cardEl.classList.remove("hidden", "flipped-out", "dragging");
     this.cardEl.style.transform = "";
@@ -78,6 +94,7 @@ const UI = {
   },
 
   showResult(text, deltas, extraNotice = "") {
+    this.showStatPreview(null);
     this.cardEl.classList.add("flipped-out");
     setTimeout(() => {
       this.cardEl.classList.add("hidden");
@@ -92,9 +109,7 @@ const UI = {
       document.getElementById("result-text").textContent = extraNotice ? `${text}\n\n[${extraNotice}]` : text;
     }, 200);
   },
-
   renderDrawer() {
-    // 1. 역대 가계도 목록
     const lineageBox = document.getElementById("drawer-content-lineage");
     const currentEntry = `
       <div class="lineage-entry">
@@ -115,7 +130,6 @@ const UI = {
       .join("");
     lineageBox.innerHTML = currentEntry + pastEntries;
 
-    // 2. 가문 유물 25종 목록
     document.getElementById("relic-count").textContent = GameState.ownedRelics.length;
     const relicBox = document.getElementById("drawer-content-relics");
     relicBox.innerHTML = GAME_DATA.relics
@@ -192,12 +206,15 @@ const UI = {
       if (currentX < -15) {
         this.leftOverlay.style.opacity = ratio;
         this.rightOverlay.style.opacity = 0;
+        this.showStatPreview(CardGenerator.currentCard?.leftEffect);
       } else if (currentX > 15) {
         this.rightOverlay.style.opacity = ratio;
         this.leftOverlay.style.opacity = 0;
+        this.showStatPreview(CardGenerator.currentCard?.rightEffect);
       } else {
         this.leftOverlay.style.opacity = 0;
         this.rightOverlay.style.opacity = 0;
+        this.showStatPreview(null);
       }
     };
 
@@ -214,12 +231,13 @@ const UI = {
         this.cardEl.style.transform = "";
         this.leftOverlay.style.opacity = 0;
         this.rightOverlay.style.opacity = 0;
+        this.showStatPreview(null);
       }
       currentX = 0;
     };
 
-    this.cardEl.addEventListener("touchstart", (e) => onStart(e.touches[0].clientX), { passive: true });
-    this.cardEl.addEventListener("touchmove", (e) => onMove(e.touches[0].clientX), { passive: true });
+    this.cardEl.addEventListener("touchstart", (e) => onStart(e.touches.clientX), { passive: true });
+    this.cardEl.addEventListener("touchmove", (e) => onMove(e.touches.clientX), { passive: true });
     this.cardEl.addEventListener("touchend", onEnd);
 
     this.cardEl.addEventListener("mousedown", (e) => {
@@ -228,5 +246,15 @@ const UI = {
     });
     window.addEventListener("mousemove", (e) => onMove(e.clientX));
     window.addEventListener("mouseup", onEnd);
+
+    const magicBtn = document.getElementById("btn-magic");
+    const previewMagic = () => {
+      if (magicBtn.disabled) return;
+      const cost = GameState.getMagicCost();
+      this.showStatPreview({ gold: 3, people: 4, military: 3, mana: -cost, sanity: 2 });
+    };
+    magicBtn.addEventListener("touchstart", previewMagic, { passive: true });
+    magicBtn.addEventListener("mouseenter", previewMagic);
+    magicBtn.addEventListener("mouseleave", () => this.showStatPreview(null));
   }
 };
