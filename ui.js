@@ -59,6 +59,7 @@ const UI = {
     label.textContent = `마력 ${cost}`;
     magicBtn.disabled = GameState.stats.mana < cost;
   },
+
   renderLord() {
     const lord = GameState.lord;
     const elemInfo = GAME_DATA.elements[lord.element];
@@ -120,6 +121,7 @@ const UI = {
       document.getElementById("result-text").textContent = extraNotice ? `${text}\n\n[${extraNotice}]` : text;
     }, 200);
   },
+
   renderDrawer() {
     const lineageBox = document.getElementById("drawer-content-lineage");
     const currentEntry = `
@@ -201,6 +203,7 @@ const UI = {
     let isDragging = false;
 
     const onStart = (x) => {
+      if (typeof x !== "number" || isNaN(x)) return;
       if (!this.resultEl.classList.contains("hidden")) return;
       if (this.magicArmed) {
         this.resetMagicButton();
@@ -208,21 +211,22 @@ const UI = {
       }
       isDragging = true;
       startX = x;
+      currentX = 0;
       this.cardEl.classList.add("dragging");
     };
 
     const onMove = (x) => {
-      if (!isDragging) return;
+      if (!isDragging || typeof x !== "number" || isNaN(x)) return;
       currentX = x - startX;
       const rotate = currentX * 0.06;
       this.cardEl.style.transform = `translateX(${currentX}px) rotate(${rotate}deg)`;
 
-      const ratio = Math.min(1, Math.abs(currentX) / 80);
-      if (currentX < -12) {
+      const ratio = Math.min(1, Math.abs(currentX) / 65);
+      if (currentX < -10) {
         this.leftOverlay.style.opacity = ratio;
         this.rightOverlay.style.opacity = 0;
         this.showStatPreview(CardGenerator.currentCard?.leftEffect);
-      } else if (currentX > 12) {
+      } else if (currentX > 10) {
         this.rightOverlay.style.opacity = ratio;
         this.leftOverlay.style.opacity = 0;
         this.showStatPreview(CardGenerator.currentCard?.rightEffect);
@@ -238,9 +242,9 @@ const UI = {
       isDragging = false;
       this.cardEl.classList.remove("dragging");
 
-      if (currentX < -80) {
+      if (currentX < -65) {
         this.onChoice("left");
-      } else if (currentX > 80) {
+      } else if (currentX > 65) {
         this.onChoice("right");
       } else {
         this.cardEl.style.transform = "";
@@ -253,19 +257,18 @@ const UI = {
 
     this.cardEl.addEventListener("touchstart", (e) => {
       if (e.target.closest("#btn-magic")) return;
-      if (e.touches && e.touches.length > 0) {
-        onStart(e.touches[0].clientX);
-      }
+      const touch = e.touches.item(0);
+      if (touch) onStart(touch.clientX);
     }, { passive: true });
 
     this.cardEl.addEventListener("touchmove", (e) => {
       if (!isDragging) return;
-      if (e.touches && e.touches.length > 0) {
-        onMove(e.touches[0].clientX);
-      }
+      const touch = e.touches.item(0);
+      if (touch) onMove(touch.clientX);
     }, { passive: true });
 
     this.cardEl.addEventListener("touchend", onEnd);
+    this.cardEl.addEventListener("touchcancel", onEnd);
 
     this.cardEl.addEventListener("mousedown", (e) => {
       if (e.target.closest("#btn-magic")) return;
@@ -273,23 +276,21 @@ const UI = {
     });
     window.addEventListener("mousemove", (e) => onMove(e.clientX));
     window.addEventListener("mouseup", onEnd);
-
-    const magicBtn = document.getElementById("btn-magic");
-    magicBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (magicBtn.disabled) return;
-      const cost = GameState.getMagicCost();
-
-      if (!this.magicArmed) {
-        this.magicArmed = true;
-        magicBtn.style.borderColor = "#f0cf8e";
-        magicBtn.style.background = "#2b251c";
-        document.getElementById("magic-cost-label").textContent = "시전 확인";
-        this.showStatPreview({ gold: 3, people: 4, military: 3, mana: -cost, sanity: 2 });
-      } else {
-        this.resetMagicButton();
-        this.onChoice("magic");
-      }
-    });
-  }
+const magicBtn = document.getElementById("btn-magic");
+magicBtn.addEventListener("click", (e) => {
+e.stopPropagation();
+if (magicBtn.disabled) return;
+const cost = GameState.getMagicCost();
+if (!this.magicArmed) {
+this.magicArmed = true;
+magicBtn.style.borderColor = "#f0cf8e";
+magicBtn.style.background = "#2b251c";
+document.getElementById("magic-cost-label").textContent = "시전 확인";
+this.showStatPreview({ gold: 3, people: 4, military: 3, mana: -cost, sanity: 2 });
+} else {
+this.resetMagicButton();
+this.onChoice("magic");
+}
+});
+}
 };
